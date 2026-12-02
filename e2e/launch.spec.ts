@@ -140,3 +140,45 @@ test("대시보드와 입력 대화상자의 접근성을 실제 DOM에서 검�
 
   expect(dialog.violations).toEqual([])
 })
+
+test("환경설정을 저장·취소하고 이동·새로고침과 접근성을 확인한다", async ({ page }) => {
+  await openWorkspace(page)
+  await navigateTo(page, "환경설정")
+
+  await expect(page).toHaveURL(/#\/settings$/)
+  await expect(page.getByRole("heading", { name: "워크스페이스 환경설정" })).toBeVisible()
+  const name = page.getByRole("textbox", { name: "워크스페이스 이름" })
+  const save = page.getByRole("button", { name: "변경 사항 저장" })
+
+  await name.fill("   ")
+  await save.click()
+  await expect(page.getByRole("alert")).toContainText("2~40자")
+  await expect(name).toBeFocused()
+
+  await name.fill("새로운 출시팀")
+  await page.getByRole("textbox", { name: "프로젝트 소개" }).fill("다음 릴리스도 함께 준비합니다.")
+  await name.press("Enter")
+  await expect(page.getByRole("status")).toContainText("저장했습니다")
+  await expect(page.getByRole("heading", { name: "새로운 출시팀" })).toBeVisible()
+  await expect(save).toBeDisabled()
+
+  await name.fill("취소할 이름")
+  await page.getByRole("button", { name: "변경 취소" }).click()
+  await expect(name).toHaveValue("새로운 출시팀")
+
+  await navigateTo(page, "대시보드")
+  await navigateTo(page, "환경설정")
+  await expect(name).toHaveValue("새로운 출시팀")
+
+  const settings = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze()
+
+  expect(settings.violations).toEqual([])
+  await name.fill("긴이름".repeat(13) + "끝")
+  await page.getByRole("textbox", { name: "프로젝트 소개" }).fill("A".repeat(80))
+  await save.click()
+  await page.setViewportSize({ width: 320, height: 760 })
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  await expect(page.locator("table, thead, tbody, tfoot, tr, th, td, caption, col, colgroup, br")).toHaveCount(0)
+  await page.reload()
+  await expect(name).toHaveValue("프로젝트 아틀라스")
+})

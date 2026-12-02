@@ -27,6 +27,65 @@ function renderWorkspace(path = "/") {
 }
 
 describe("출시 워크스페이스", () => {
+  it("환경설정에서 저장한 프로필을 메뉴와 경로에 반영하고 이동 후 유지한다", async () => {
+    const user = userEvent.setup()
+    renderWorkspace("/settings")
+    const name = screen.getByRole("textbox", { name: "워크스페이스 이름" })
+    const description = screen.getByRole("textbox", { name: "프로젝트 소개" })
+    const save = screen.getByRole("button", { name: "변경 사항 저장" })
+
+    expect(save).toBeDisabled()
+    await user.clear(name)
+    await user.type(name, "  새로운 출시팀  ")
+    await user.clear(description)
+    await user.type(description, "함께 준비하는 다음 릴리스")
+    await user.click(save)
+
+    expect(screen.getByRole("status")).toHaveTextContent("변경 사항을 저장했습니다.")
+    expect(name).toHaveValue("새로운 출시팀")
+    expect(screen.getByRole("heading", { name: "새로운 출시팀" })).toBeVisible()
+    expect(save).toBeDisabled()
+
+    await user.click(screen.getByRole("link", { name: "출시 체크리스트" }))
+    await screen.findByRole("checkbox", { name: "롤백 절차 문서화 완료 여부" })
+    await user.click(screen.getByRole("link", { name: "환경설정" }))
+
+    expect(screen.getByRole("textbox", { name: "워크스페이스 이름" })).toHaveValue("새로운 출시팀")
+    expect(screen.getByRole("textbox", { name: "프로젝트 소개" })).toHaveValue("함께 준비하는 다음 릴리스")
+  })
+
+  it("환경설정의 빈 이름을 거절하고 입력에 포커스를 돌려준다", async () => {
+    const user = userEvent.setup()
+    renderWorkspace("/settings")
+    const name = screen.getByRole("textbox", { name: "워크스페이스 이름" })
+
+    await user.clear(name)
+    await user.type(name, "   ")
+    await user.click(screen.getByRole("button", { name: "변경 사항 저장" }))
+
+    expect(screen.getByRole("alert")).toHaveTextContent("2~40자")
+    expect(name).toHaveFocus()
+    expect(name).toHaveAttribute("aria-invalid", "true")
+    expect(screen.getByRole("heading", { name: "프로젝트 아틀라스" })).toBeVisible()
+  })
+
+  it("환경설정 변경 취소는 저장된 프로필로 입력을 되돌린다", async () => {
+    const user = userEvent.setup()
+    renderWorkspace("/settings")
+    const name = screen.getByRole("textbox", { name: "워크스페이스 이름" })
+    const description = screen.getByRole("textbox", { name: "프로젝트 소개" })
+
+    await user.clear(name)
+    await user.type(name, "저장하지 않은 이름")
+    await user.clear(description)
+    await user.type(description, "저장하지 않은 소개")
+    await user.click(screen.getByRole("button", { name: "변경 취소" }))
+
+    expect(name).toHaveValue("프로젝트 아틀라스")
+    expect(description).toHaveValue("개인 워크스페이스")
+    expect(screen.getByRole("button", { name: "변경 사항 저장" })).toBeDisabled()
+  })
+
   it("보드를 읽고 실제 체크 데이터로 지표를 표시한다", async () => {
     renderWorkspace()
 
