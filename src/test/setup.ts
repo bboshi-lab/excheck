@@ -3,6 +3,7 @@ import { setupServer } from "msw/node"
 import { afterAll, afterEach, beforeAll, vi } from "vitest"
 import { handlers, resetMockBoard } from "@mocks/handlers"
 import { useBoardFilter } from "@presentation/board/state/filter-store"
+import { defaultWorkspaceProfile, useWorkspaceSettings } from "@presentation/settings/state/workspace-settings-store"
 import "@testing-library/jest-dom/vitest"
 
 export const server = setupServer(...handlers)
@@ -41,6 +42,7 @@ beforeAll(() => server.listen({ onUnhandledFrame: "error" }))
 afterEach(async () => {
   cleanup()
   useBoardFilter.setState({ category: "all" })
+  useWorkspaceSettings.setState({ profile: defaultWorkspaceProfile })
   server.resetHandlers()
   await resetMockBoard()
 })

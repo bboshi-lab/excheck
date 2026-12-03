@@ -5,6 +5,11 @@ export type PageHeadingContent = {
 }
 
 export const pageHeadings: Record<string, PageHeadingContent> = {
+  "/settings": {
+    label: "환경설정",
+    title: "워크스페이스 환경설정",
+    description: "프로젝트의 이름과 소개를 관리하세요.",
+  },
   "/": {
     label: "대시보드",
     title: "출시의 모든 순간을, 한눈에.",
